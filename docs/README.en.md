@@ -13,12 +13,14 @@ Whisper writes a whole utterance as one cue. Saved with Whisper's own SRT writer
 먼저 돼지고기 200g을 넣고 겉면이 하얗게 될 때까지 볶아 줍니다.
 ```
 
-`node cli.js examples/openai-verbose.json result.srt --width 16` splits it into screens of at most two lines and changes screens at the recorded start of a word, here “겉면이” after a 1.2-second pause:
+`node cli.js examples/openai-verbose.json result.srt --width 16` splits it into screens of at most two lines and changes screens at the recorded start of a word, here “겉면이” (“the surface”) after a 1.2-second pause:
 
 | Start | End | Caption |
 |---|---|---|
 | 00:00:05,400 | 00:00:09,100 | 먼저 돼지고기 200g을 넣고 |
 | 00:00:09,100 | 00:00:12,300 | 겉면이 하얗게 될 때까지<br>볶아 줍니다. |
+
+In English, the two cues read “First, add two hundred grams of pork” and “stir-fry until the outside turns white.”
 
 The [whisper.cpp](../examples/whispercpp.json), [WhisperX](../examples/whisperx.json) and [word-only OpenAI API](../examples/openai-words.json) examples give the same result.
 
@@ -51,7 +53,7 @@ The first command breaks after “비가 내리고” at 4.300 seconds, the reco
 
 ## Timing and limitations
 
-Break scoring rates every space. It prefers sentence ends, commas and clause endings such as -고 and -는데, and keeps together numbers and counters (3억 5천만 원, 3장 16절, 한 장), dependent nouns (만들 수 있는, 만드는 데), auxiliary verbs (볶아 줍니다, 해 보려고 합니다), determiners and adverbs (새 영상, 잘 이해가, 전혀 달랐어요), and reported speech (늘린다고 밝혔습니다). Two-line screens are laid out in the same pass, so a screen ends at a sentence or clause and a lone word such as “밝혔습니다.” does not get a screen of its own. There is no morphological analyser: the rules look at word endings and can be wrong. Long words may split. Reflow collapses whitespace. Line length is measured in grapheme clusters, not pixels. When a word track matches the text, a pause before a word (from 0.2 s, full effect at 1 s) makes that space as attractive as punctuation. A [corpus of synthetic sentences](../test/ko-corpus.json) pins the current output.
+Break scoring rates every space. It prefers sentence ends, commas and clause endings such as -고 “and” and -는데 “sets the context or adds contrast”, and keeps together numbers and counters (3억 5천만 원 “three hundred and fifty million won”, 3장 16절 “chapter three, verse sixteen”, 한 장 “one photo”), dependent nouns (만들 수 있는 “that you can make”, 만드는 데 “in making”), auxiliary verbs (볶아 줍니다 “stir-fry”, 해 보려고 합니다 “I plan to give it a try”), determiners and adverbs (새 영상 “a new video”, 잘 이해가 “understand well”, 전혀 달랐어요 “was completely different”), and reported speech (늘린다고 밝혔습니다 “announced that they would increase it”). Two-line screens are laid out in the same pass, so a screen ends at a sentence or clause and a lone word such as “밝혔습니다.” (“announced”) does not get a screen of its own. There is no morphological analyser: the rules look at word endings and can be wrong. Long words may split. Reflow collapses whitespace. Line length is measured in grapheme clusters, not pixels. When a word track matches the text, a pause before a word (from 0.2 s, full effect at 1 s) makes that space as attractive as punctuation. A [corpus of synthetic sentences](../test/ko-corpus.json) pins the current output.
 
 Whisper JSON is detected by shape. `segments[]` (openai/whisper, faster-whisper wrappers, stable-ts, WhisperX) need start and end in seconds and text, with optional `words[]`; whisper-timestamped's `text` word key is accepted. OpenAI API `verbose_json` top-level `words[]` are attached to the segment around their midpoint; without segments, sentences are rebuilt from the punctuation in `text` and pauses of 1.5 s or more. whisper.cpp `transcription[]` offsets are read in milliseconds, and `-ojf` tokens are joined into words with timing tokens such as `[_BEG_]` dropped. Pre-1.9.6 whisper.cpp files whose Korean tokens break UTF-8 are read with the broken bytes replaced. Empty segments are skipped. Word-per-segment output (whisper.cpp `-ml 1`) is not merged back into sentences.
 
