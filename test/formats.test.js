@@ -9,6 +9,11 @@ const J = require('../core');
 const example = file => path.join(__dirname, '../examples', file);
 const rain = J.parse(fs.readFileSync(example('rain.srt'), 'utf8'));
 
+test('WebVTT example matches SRT cues', () => {
+  const vtt = J.parse(fs.readFileSync(example('rain.vtt'), 'utf8'));
+  assert.deepEqual(vtt, rain);
+});
+
 test('decode UTF-8, UTF-16 and CP949 bytes', () => {
   assert.deepEqual(J.decode(Buffer.from('﻿자막', 'utf8')), {text:'자막', encoding:'UTF-8'});
   assert.deepEqual(J.decode(Buffer.from([0xFF, 0xFE, 0x90, 0xC7, 0xC9, 0xB9])), {text:'자막', encoding:'UTF-16LE'});
