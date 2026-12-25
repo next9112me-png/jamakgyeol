@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.3 (unreleased)
+
+- 은/는 after a verb or adjective stem (`늦은 봄에`, `깎는 집게`, `웃는`) now stays with the next word instead of counting as a topic and inviting a break. Found by running nine minutes of public-domain Korean speech through Whisper large-v3-turbo.
+
 ## 0.3.2
 
 - 이 줄 이상해요: select a cue in the web app and report its line breaks. A dialog shows exactly what goes in (that one source sentence, how it was split, width and rows, whether word timing was present), then opens a prefilled GitHub issue in a new window. Nothing is sent automatically and no other cue or the video is included.

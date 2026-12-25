@@ -267,7 +267,23 @@ const Jamak = (() => {
   const ADNOMINAL = /(?:있는|없는|하는|되는|않는|같은|싶은|라는|다는|이라는|던|(?:^|\s)(?:큰|긴|센|흰|빈|쓴|헌|싼|짠|찬|단|뜬|든|된|온|간|난|본|준|한))$/u;
   // Final syllables with ㄴ that are far more often a noun or particle than an adnominal
   // ending, and common nouns whose last syllable is ambiguous (사진 vs 가진).
-  const TOPIC_LIKE = '은는만엔선란간원분천년번전반문산편관신인본건견련론민혼연';
+  const TOPIC_LIKE = '만엔선란간원분천년번전반문산편관신인본건견련론민혼연';
+  // 은 and 는 end both a topic (집은, 나는) and an adnominal form (늦은, 웃는). A noun with a
+  // final consonant takes 은, so a consonant before 는 is always a verb: 웃는, 깎는, 찾는.
+  // The rest is decided by stems that no common noun ends in, then by whole words.
+  const VERB_EUN = /(?:[좋많높깊넓좁짧젊늙늦얕얇굵밝맑붉싫옳찮낡옅짙받읽찾앉얻넣놓깎닦씻맺섞겪묶볶꺾닮젖맞잃잊믿벗낳쌓쫓끊뚫긁밟굶붙맡찍뽑]|(?:^|살아)남|어리석|^(?:작|적|낮|검|잡|죽|먹|익|넘|지|품))은$/u;
+  const VERB_NEUN = new RegExp('(?:' + [
+    '르', '시키', '버리', '드리', '뜨리', '만드', '쓰', '[어워려러라]지', '날리',
+    '(?:[어여려쳐러라나와]|.아)가', '(?:[아어여려러져나]|다가)오', '[아어여해려겨워춰]주', '[아어여해려겨]보',
+    '(?:[어려여해]|.아)내', '[여어]드', '(?:[하보주오으되계모마])시',
+    '^(?:가|오|보|사|자|타|서|노|도|부|우|드|뜨|끄|내|꾸|추|두|푸|치|떼|깨)',
+    '^(?:옮기|남기|즐기|맡기|웃기|생기|챙기|넘기|숨기|벗기|지키|내리|올리|달리|열리|걸리|들리|기다리|흘리|알리|돌리|때리|그리|누리|풀리|팔리|몰리)',
+    '^(?:보이|쌓이|쓰이|모이|붙이|줄이|움직이|놓이|섞이|기울이|받아들이|커지|터지|빠지|꺼지|켜지|퍼지|던지|만지)',
+    '^(?:마치|외치|고치|미치|가르치|부딪치|넘치|펼치|그치|비치|지치|싸우|키우|채우|세우|태우|지우|치우|피우|비우|깨우|나누|바꾸|꿈꾸|가꾸)',
+    '(?:다니|[어러]나|나타나|끝나|떠나|만나|벗어나|가리키|이끄|담그)',
+    '^(?:불리|끊기|꾸미|바뀌|모으|나뉘|사들이|느끼|뛰|춤추|멈추|띄우|맞추|갖추|감추|낮추|늦추|비추|미루|이루|다루|떠드|보내|꺼내|끝내|지내|나타내|건네)',
+  ].join('|') + ')는$', 'u');
+  const NOUN_NEUN = /(?:장르|도라지)는$/u;
   const NOUN_N = /^(?:사진|기준|수준|표준|행운|자신|당신|화면|장면|이번|저번|지난번|요즘엔)$/u;
   // A native numeral and its counter: 한 장, 두 번, 세 시간.
   const NUMERAL = /(?:^|\s)(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두|스무|몇)$/u;
@@ -290,6 +306,8 @@ const Jamak = (() => {
   function adnominal(word) {
     if (ADNOMINAL.test(word)) return true;
     const last = word.slice(-1), c = syllable(last);
+    if (last === '는') return syllable(word.slice(-2,-1)) % 28 > 0 || (VERB_NEUN.test(word) && !NOUN_NEUN.test(word));
+    if (last === '은') return VERB_EUN.test(word);
     return Array.from(word).length > 1 && c >= 0 && c % 28 === 4 && !TOPIC_LIKE.includes(last) && !NOUN_N.test(word);
   }
   function penalty(a, b) {

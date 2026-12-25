@@ -109,9 +109,27 @@ test('degree adverbs stay with the predicate (#2)', () => {
 
 test('nouns ending in ㄴ are not treated as adnominal forms (#1)', () => {
   // v0.3.0: [오늘 찍은 사진 한 / 장을 보여 드릴게요.]
-  assert.deepEqual(screens('오늘 찍은 사진 한 장을 보여 드릴게요.', 12), [['오늘 찍은', '사진 한 장을'], ['보여 드릴게요.']]);
+  assert.deepEqual(screens('오늘 찍은 사진 한 장을 보여 드릴게요.', 12), [['오늘 찍은 사진', '한 장을'], ['보여 드릴게요.']]);
   // v0.3.0: [어제 결혼식] [사진 보내 드릴게요]
   assert.deepEqual(J.wrap('어제 결혼식 사진 보내 드릴게요', 10), ['어제 결혼식 사진', '보내 드릴게요']);
   // Real adnominal forms still hold on to their noun.
   assert.deepEqual(J.wrap('제가 가진 사진은 많지 않아요', 10), ['제가 가진 사진은', '많지 않아요']);
+});
+
+test('은/는 after a verb or adjective stem is adnominal, after a noun it is a topic', () => {
+  // v0.3.2 treated both as a clause edge: [… 꽃날리는 늦은 / 봄에 …], [트럼프, 손톱 깎는 / 집게 …]
+  for (const [text, width, kept] of [
+    ['바람 끝에 꽃날리는 늦은 봄에 서울에서 신살림을 차렸다', 14, '늦은 봄에'],
+    ['트럼프, 손톱 깎는 집게 같은 것도 그 중요한 발견의 하나였다', 11, '깎는 집게'],
+    ['시집가서는 시부모 보기를 아무것도 모르는 어리석은 물건같이 대접하고,', 18, '어리석은 물건같이'],
+    ['다만 우연히 났다 우연히 사라지는 우리 인생을 생각했다', 18, '사라지는 우리'],
+  ]) assert.ok(J.wrap(text, width).some(l => l.includes(kept)), JSON.stringify(J.wrap(text, width)));
+  // A topic still makes a good edge, also for nouns that look like verb forms.
+  for (const [text, width, first] of [
+    ['우리 아버지는 매일 새벽에 나가십니다', 8, '우리 아버지는'],
+    ['오래된 이야기는 누구나 좋아합니다', 11, '오래된 이야기는'],
+    ['오늘 다룰 가치는 누구나 압니다', 11, '오늘 다룰 가치는'],
+    ['하얀 눈 덮인 집은 아주 조용했다', 13, '하얀 눈 덮인 집은'],
+    ['여러 장르는 서로 다르게 자랐다', 10, '여러 장르는'],
+  ]) assert.equal(J.wrap(text, width)[0], first);
 });
