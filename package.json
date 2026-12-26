@@ -1,6 +1,6 @@
 {
   "name": "jamakgyeol",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "license": "MIT",
   "description": "Local Korean subtitle segmentation and timing tools for SRT, WebVTT, SMI and Whisper JSON",
   "keywords": [
