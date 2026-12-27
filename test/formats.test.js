@@ -14,6 +14,42 @@ test('WebVTT example matches SRT cues', () => {
   assert.deepEqual(vtt, rain);
 });
 
+test('SRT accepts one-digit hours and writes padded hours', () => {
+  const source = '1\n0:00:01,000 --> 0:00:02,000\n안녕하세요\n\n' +
+    '2\n9:59:58,001 --> 10:00:00,002\n두 번째 자막\n';
+  const cues = J.parse(source);
+  assert.deepEqual(cues, [
+    {start:1000, end:2000, text:'안녕하세요'},
+    {start:35998001, end:36000002, text:'두 번째 자막'}
+  ]);
+  assert.equal(J.format(cues, 'srt'), '1\n00:00:01,000 --> 00:00:02,000\n안녕하세요\n\n' +
+    '2\n09:59:58,001 --> 10:00:00,002\n두 번째 자막\n');
+});
+
+test('WebVTT accepts one-digit hours and retains short and long timestamps', () => {
+  const cues = J.parse('WEBVTT\n\n00:01.000 --> 00:02.000\n처음\n\n' +
+    '1:02:03.004 --> 1:02:04.005\n다음\n\n123:00:00.000 --> 123:00:01.000\n마지막\n');
+  assert.deepEqual(cues, [
+    {start:1000, end:2000, text:'처음'},
+    {start:3723004, end:3724005, text:'다음'},
+    {start:442800000, end:442801000, text:'마지막'}
+  ]);
+  assert.equal(J.format(cues, 'vtt'), 'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n처음\n\n' +
+    '01:02:03.004 --> 01:02:04.005\n다음\n\n123:00:00.000 --> 123:00:01.000\n마지막\n');
+});
+
+test('one-digit hours do not loosen the other timestamp fields', () => {
+  for (const time of ['0:0:01,000', '0:00:1,000', '0:00:01,00', '0:00:01,0000',
+    '0:60:01,000', '0:00:60,000', ':00:01,000']) {
+    assert.throws(() => J.parse(`1\n${time} --> 01:00:02,000\n안녕하세요`), /잘못된 시간 표기/);
+  }
+});
+
+test('whisper.cpp timestamp fallback shares the one-digit hour parser', () => {
+  const raw = JSON.stringify({transcription:[{text:'안녕하세요', timestamps:{from:'0:00:01,000', to:'0:00:02,000'}}]});
+  assert.deepEqual(J.parse(raw), [{start:1000, end:2000, text:'안녕하세요'}]);
+});
+
 test('decode UTF-8, UTF-16 and CP949 bytes', () => {
   assert.deepEqual(J.decode(Buffer.from('﻿자막', 'utf8')), {text:'자막', encoding:'UTF-8'});
   assert.deepEqual(J.decode(Buffer.from([0xFF, 0xFE, 0x90, 0xC7, 0xC9, 0xB9])), {text:'자막', encoding:'UTF-16LE'});

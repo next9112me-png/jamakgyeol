@@ -8,7 +8,7 @@ const Jamak = (() => {
   const letters = s => s.replace(/[^\p{L}\p{N}]/gu, '');
   const number = (v, label) => Number.isFinite(v) ? v : fail(label + ' 값을 확인하세요.');
   function clock(value) {
-    const m = /^(?:(\d{2,}):)?([0-5]\d):([0-5]\d)[,.](\d{3})$/.exec(value);
+    const m = /^(?:(\d+):)?([0-5]\d):([0-5]\d)[,.](\d{3})$/.exec(value);
     if (!m) fail('잘못된 시간 표기 ' + value);
     return ((Number(m[1] || 0)*60 + Number(m[2]))*60 + Number(m[3]))*1000 + Number(m[4]);
   }
