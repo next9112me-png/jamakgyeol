@@ -64,3 +64,13 @@ test('CLI help starts with the installed command name', () => {
   assert.equal(out.status, 0);
   assert.match(out.stdout, /^jamakgyeol INPUT OUTPUT\.srt\|\.vtt\|\.smi /);
 });
+
+test('CLI version flags print the installed package version', () => {
+  const {version} = require('../package.json');
+  for (const flag of ['--version', '-v']) {
+    const out = spawnSync(process.execPath, [path.join(__dirname, '../cli.js'), flag], {encoding:'utf8'});
+    assert.equal(out.status, 0, out.stderr);
+    assert.equal(out.stdout, version + '\n');
+    assert.equal(out.stderr, '');
+  }
+});

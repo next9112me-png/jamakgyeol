@@ -9,9 +9,12 @@ try {
   const {values:v, positionals:[src,dest,...extra]} = parseArgs({
     allowPositionals:true,
     options:{width:{type:'string'},rows:{type:'string'},offset:{type:'string'},
-      rate:{type:'string'},'min-duration':{type:'string'},keep:{type:'boolean'},trim:{type:'boolean'},help:{type:'boolean',short:'h'}}
+      rate:{type:'string'},'min-duration':{type:'string'},keep:{type:'boolean'},trim:{type:'boolean'},
+      help:{type:'boolean',short:'h'},version:{type:'boolean',short:'v'}}
   });
-  if (v.help || !src || !dest || extra.length) {
+  if (v.version) {
+    console.log(require('./package.json').version);
+  } else if (v.help || !src || !dest || extra.length) {
     console.log(usage);
     if (!v.help) process.exitCode=1;
   } else {
