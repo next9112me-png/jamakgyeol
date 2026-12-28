@@ -14,6 +14,35 @@ test('WebVTT example matches SRT cues', () => {
   assert.deepEqual(vtt, rain);
 });
 
+test('WebVTT escapes cue text once and SRT keeps literal text', () => {
+  const cues = [{start:0, end:1000, text:'Q&A 3 < 5\n&amp; 시간'}];
+  const vtt = J.format(cues, 'vtt');
+  assert.ok(vtt.endsWith('Q&amp;A 3 &lt; 5\n&amp;amp; 시간\n'));
+  assert.deepEqual(J.parse(vtt), cues);
+  const srt = J.format(cues, 'srt');
+  assert.ok(srt.endsWith(cues[0].text + '\n'));
+  assert.deepEqual(J.parse(srt), cues);
+});
+
+test('WebVTT distinguishes literal angle brackets from markup and preserves direction marks', () => {
+  const header = 'WEBVTT\n\n00:00.000 --> 00:01.000\n';
+  const cues = J.parse(header + '&lrm;3 &lt; 5 &gt; 2 &rlm;&lt;name&gt;');
+  assert.equal(cues[0].text, '\u200e3 < 5 > 2 \u200f<name>');
+  assert.deepEqual(J.parse(J.format(cues, 'vtt')), cues);
+  assert.throws(() => J.parse(header + '<b>text</b>'), /서식/);
+  assert.equal(J.parse(header + '&amp;lrm;')[0].text, '&lrm;');
+});
+
+test('WebVTT preserves nonbreaking spaces and decodes quotes once', () => {
+  const header = 'WEBVTT\n\n00:00.000 --> 00:01.000\n';
+  const cues = J.parse(header + '&nbsp;&quot;it&#39;s &#x27;ok&apos;&quot;&nbsp;');
+  assert.equal(cues[0].text, '\u00a0"it\'s \'ok\'"\u00a0');
+  assert.deepEqual(J.parse(J.format(cues, 'vtt')), cues);
+  assert.equal(J.parse(header + '&nbsp;')[0].text, '\u00a0');
+  assert.equal(J.parse(header + '&amp;#39;')[0].text, '&#39;');
+  assert.equal(J.parse(header + 'a&#10;&#10;b')[0].text, 'a  b');
+});
+
 test('WebVTT skips STYLE and REGION metadata blocks, preserving cues', () => {
   const vtt = [
     'WEBVTT',

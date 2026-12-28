@@ -204,14 +204,23 @@ const Jamak = (() => {
       return [cue];
     });
   }
+  const vttEntities = {nbsp:'\u00a0', lrm:'\u200e', rlm:'\u200f'};
+  function decodeVtt(text) {
+    return text.replace(/&(amp|lt|gt|quot|apos|nbsp|lrm|rlm|#\d+|#[xX][\da-fA-F]+);/g,
+      (ref, name) => {
+        const value = vttEntities[name] ?? unescape(ref);
+        // Numeric references must not introduce new cue boundaries.
+        return /[\r\n]/.test(value) ? ' ' : value;
+      });
+  }
   function parse(raw) {
     const s = raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
+    const vtt = /^WEBVTT(?:\s|$)/.test(s);
     let cues;
     if (/^</.test(s) && /<sync\b/i.test(s)) cues = smi(s);
     else if (/^[{[]/.test(s)) cues = whisper(s);
     else {
       const blocks = s.split(/\n[ \t]*\n+/);
-      const vtt = /^WEBVTT(?:\s|$)/.test(s);
       if (vtt) {
         if (blocks.shift().includes('-->')) fail('WEBVTT 헤더 뒤에 빈 줄을 넣어 주세요.');
       }
@@ -228,8 +237,10 @@ const Jamak = (() => {
     cues.forEach(({start,end,text},i)=>{
       if (![start,end].every(Number.isSafeInteger) || start < 0 || start >= end)
         fail((i+1)+'번 시작과 종료 시간을 확인하세요.');
+      // Only the original cue can contain markup. Decoded brackets are literal text.
       if (!text.trim() || /<[^>\n]+>|-->|(\n[ \t]*\n)/.test(text))
         fail((i+1)+'번은 서식 없는 일반 텍스트만 지원합니다.');
+      if (vtt) cues[i].text = decodeVtt(text);
       if (i && start < cues[i-1].start) fail((i+1)+'번 시작 시간이 앞 자막보다 이릅니다.');
     });
     return cues;
@@ -253,7 +264,7 @@ const Jamak = (() => {
     if (!['srt','vtt'].includes(kind)) fail('srt, vtt, smi 중에서 형식을 선택하세요.');
     const v = kind === 'vtt';
     return (v ? 'WEBVTT\n\n' : '') + cues.map(({start,end,text},i)=>
-      (v ? '' : (i+1)+'\n') + stamp(start,v)+' --> '+stamp(end,v)+'\n'+text
+      (v ? '' : (i+1)+'\n') + stamp(start,v)+' --> '+stamp(end,v)+'\n'+(v ? escape(text).replace(/\u00a0/g,'&nbsp;') : text)
     ).join('\n\n') + '\n';
   }
 
