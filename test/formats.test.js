@@ -98,6 +98,20 @@ test('whisper.cpp timestamp fallback shares the one-digit hour parser', () => {
   assert.deepEqual(J.parse(raw), [{start:1000, end:2000, text:'안녕하세요'}]);
 });
 
+test('literal angle brackets survive saving and reopening in every format', () => {
+  const cues = J.parse('WEBVTT\n\n00:01.000 --> 00:02.000\n&lt;이름&gt; 칸과 &lt;name&gt; 칸, 3 &lt; 5 &gt; 2\nA --&gt; B');
+  assert.equal(cues[0].text, '<이름> 칸과 <name> 칸, 3 < 5 > 2\nA --> B');
+  for (const kind of ['srt', 'vtt', 'smi'])
+    assert.deepEqual(J.parse(J.format(cues, kind)), cues, kind);
+});
+
+test('SMI and VTT keep an escaped formatting tag as text, SRT still rejects real ones', () => {
+  const cues = [{start:1000, end:2000, text:'<b>는 굵게 하는 태그입니다'}];
+  for (const kind of ['vtt', 'smi']) assert.deepEqual(J.parse(J.format(cues, kind)), cues, kind);
+  for (const tag of ['<b>', '</b>', '<I>', '<u>', '<s>', '<font color="#ffff00">', '</font>', '<c.yellow>', '<v 진행자>', '<00:00:01.500>', '<|0.00|>', '<br>', '<br/>'])
+    assert.throws(() => J.parse('1\n00:00:01,000 --> 00:00:02,000\n' + tag + '안녕하세요'), /서식/, tag);
+});
+
 test('decode UTF-8, UTF-16 and CP949 bytes', () => {
   assert.deepEqual(J.decode(Buffer.from('﻿자막', 'utf8')), {text:'자막', encoding:'UTF-8'});
   assert.deepEqual(J.decode(Buffer.from([0xFF, 0xFE, 0x90, 0xC7, 0xC9, 0xB9])), {text:'자막', encoding:'UTF-16LE'});

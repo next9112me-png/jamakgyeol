@@ -213,13 +213,19 @@ const Jamak = (() => {
         return /[\r\n]/.test(value) ? ' ' : value;
       });
   }
+  // SRT cannot escape text, so only real formatting tags, Whisper tokens and stray timing
+  // lines are refused there; <이름> and A --> B are literal. VTT has &lt;, so any tag counts.
+  const SRT_MARKUP = /<\/?(?:b|i|u|s|em|strong|font|span|br|p|div|ruby|rt|c|v|lang)(?:[\s.][^>\n]*)?\/?>|<[\d:.,]+>|<\|[^>\n]*\|>|\d\s*-->\s*\d/i;
+  const MARKUP = /<[^>\n]+>|-->/;
   function parse(raw) {
     const s = raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
     const vtt = /^WEBVTT(?:\s|$)/.test(s);
-    let cues;
-    if (/^</.test(s) && /<sync\b/i.test(s)) cues = smi(s);
+    let cues, markup = MARKUP;
+    // smi() has already removed the tags, so what is left is text.
+    if (/^</.test(s) && /<sync\b/i.test(s)) { cues = smi(s); markup = null; }
     else if (/^[{[]/.test(s)) cues = whisper(s);
     else {
+      if (!vtt) markup = SRT_MARKUP;
       const blocks = s.split(/\n[ \t]*\n+/);
       if (vtt) {
         if (blocks.shift().includes('-->')) fail('WEBVTT 헤더 뒤에 빈 줄을 넣어 주세요.');
@@ -229,7 +235,7 @@ const Jamak = (() => {
         const lines = b.split('\n');
         if (!lines[0].includes('-->')) lines.shift();
         const times = /^(\S+)\s+-->\s+(\S+)$/.exec((lines.shift() || '').trim());
-        if (!times || lines.some(t=>t.includes('-->'))) fail((i+1)+'번 구간의 시간과 빈 줄을 확인하세요.');
+        if (!times || lines.some(t=>vtt ? t.includes('-->') : /\d\s*-->\s*\d/.test(t))) fail((i+1)+'번 구간의 시간과 빈 줄을 확인하세요.');
         return {start:clock(times[1]), end:clock(times[2]), text:lines.join('\n').trim()};
       });
     }
@@ -238,7 +244,7 @@ const Jamak = (() => {
       if (![start,end].every(Number.isSafeInteger) || start < 0 || start >= end)
         fail((i+1)+'번 시작과 종료 시간을 확인하세요.');
       // Only the original cue can contain markup. Decoded brackets are literal text.
-      if (!text.trim() || /<[^>\n]+>|-->|(\n[ \t]*\n)/.test(text))
+      if (!text.trim() || markup?.test(text) || /\n[ \t]*\n/.test(text))
         fail((i+1)+'번은 서식 없는 일반 텍스트만 지원합니다.');
       if (vtt) cues[i].text = decodeVtt(text);
       if (i && start < cues[i-1].start) fail((i+1)+'번 시작 시간이 앞 자막보다 이릅니다.');

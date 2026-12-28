@@ -1,5 +1,13 @@
 # Changes
 
+## Unreleased
+
+- Text in angle brackets such as `<이름>`, and a literal `A --> B`, now survives saving as SRT or SMI and opening the file again. Real formatting tags in SRT are still refused.
+- WebVTT: `&`, `<` and `>` are escaped on export and decoded on import (#13, #18 by @AndreLBGit).
+- WebVTT: STYLE and REGION blocks are skipped (#12, #17 by @Pyara-Singh).
+- Timestamps with a one-digit hour (`0:00:01,000`) are accepted (#14, #16 by @THEclaudi1).
+- `jamakgyeol --version` and `-v` print the installed version (#15, #19 by @stefanraito).
+
 ## 0.3.3
 
 - 은/는 after a verb or adjective stem (`늦은 봄에`, `깎는 집게`, `웃는`) now stays with the next word instead of counting as a topic and inviting a break. Found by running nine minutes of public-domain Korean speech through Whisper large-v3-turbo.
