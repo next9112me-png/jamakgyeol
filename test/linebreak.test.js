@@ -116,6 +116,15 @@ test('nouns ending in ㄴ are not treated as adnominal forms (#1)', () => {
   assert.deepEqual(J.wrap('제가 가진 사진은 많지 않아요', 10), ['제가 가진 사진은', '많지 않아요']);
 });
 
+test('more nouns ending in ㄴ are not treated as adnominal forms (#7)', () => {
+  // v0.3.3: [학교 / 주변 맛집을 / …], [해결 / 방안 세 가지를 / …], [아침 / 루틴 다섯 가지를 / …],
+  // [형은 조용한 반면 동생은 / 활발합니다]
+  assert.deepEqual(J.wrap('학교 주변 맛집을 하나씩 찾아가 보는 영상입니다', 8), ['학교 주변', '맛집을', '하나씩 찾아가', '보는 영상입니다']);
+  assert.deepEqual(J.wrap('해결 방안 세 가지를 차례로 소개하겠습니다', 8), ['해결 방안', '세 가지를', '차례로', '소개하겠습니다']);
+  assert.deepEqual(J.wrap('아침 루틴 다섯 가지를 직접 해 봤습니다', 10), ['아침 루틴', '다섯 가지를 직접', '해 봤습니다']);
+  assert.deepEqual(J.wrap('형은 조용한 반면 동생은 활발합니다', 14), ['형은 조용한 반면', '동생은 활발합니다']);
+});
+
 test('은/는 after a verb or adjective stem is adnominal, after a noun it is a topic', () => {
   // v0.3.2 treated both as a clause edge: [… 꽃날리는 늦은 / 봄에 …], [트럼프, 손톱 깎는 / 집게 …]
   for (const [text, width, kept] of [

@@ -1,7 +1,8 @@
 # Changes
 
-## Unreleased
+## 0.3.4
 
+- 주변, 방안, 대안, 측면, 반면, 패턴 and 루틴 are read as nouns, so a line can break after them (`학교 주변 / 맛집을`) (#7).
 - Text in angle brackets such as `<이름>`, and a literal `A --> B`, now survives saving as SRT or SMI and opening the file again. Real formatting tags in SRT are still refused.
 - WebVTT: `&`, `<` and `>` are escaped on export and decoded on import (#13, #18 by @AndreLBGit).
 - WebVTT: STYLE and REGION blocks are skipped (#12, #17 by @Pyara-Singh).
